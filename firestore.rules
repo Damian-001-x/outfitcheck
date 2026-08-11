@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.email is string
+        && data.email.size() <= 256
+        && data.createdAt is number
+        && (!data.keys().hasAny(['stylePreference']) || (data.stylePreference is string && data.stylePreference.size() <= 100))
+        && (!data.keys().hasAny(['gender']) || (data.gender is string && data.gender.size() <= 100))
+        && (!data.keys().hasAny(['bodyType']) || (data.bodyType is string && data.bodyType.size() <= 100))
+        && (!data.keys().hasAny(['budget']) || (data.budget is string && data.budget.size() <= 100))
+        && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidId(userId) && isValidUser(incoming(), userId);
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidId(userId) 
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'stylePreference', 'gender', 'bodyType', 'budget'])
+        && isValidUser(incoming(), userId);
+    }
+
+    function isValidHistory(data) {
+      return data.keys().hasAll(['userId', 'timestamp', 'vibe', 'imagePreview', 'analysis'])
+        && data.keys().size() == 5
+        && data.userId is string
+        && data.userId == request.auth.uid
+        && data.timestamp is number
+        && data.vibe is string && data.vibe.size() <= 64
+        && data.imagePreview is string && data.imagePreview.size() <= 10485760
+        && data.analysis is map
+        && data.analysis.keys().hasAll(['overallScore', 'colorsScore', 'fitScore', 'shoesScore', 'critiques', 'positive'])
+        && data.analysis.overallScore is number
+        && data.analysis.colorsScore is number
+        && data.analysis.fitScore is number
+        && data.analysis.shoesScore is number
+        && data.analysis.critiques is list
+        && data.analysis.critiques.size() <= 5
+        && data.analysis.positive is string && data.analysis.positive.size() <= 1024
+        && (!data.analysis.keys().hasAny(['recommendations']) || (data.analysis.recommendations is list && data.analysis.recommendations.size() <= 5));
+    }
+
+    match /history/{entryId} {
+      allow read: if isSignedIn() && existing().userId == request.auth.uid && isValidId(entryId);
+      allow create: if isSignedIn() && isValidHistory(incoming()) && isValidId(entryId);
+      allow update: if false; // history is immutable
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid && isValidId(entryId);
+      
+      // Allow list queries for user's own history
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "collections": [
+    {
+      "collectionName": "users",
+      "documentId": "{userId}",
+      "description": "User profile information.",
+      "fields": [
+        {
+          "name": "email",
+          "type": "string",
+          "description": "User's email address"
+        },
+        {
+          "name": "createdAt",
+          "type": "timestamp",
+          "description": "When the user account was created"
+        }
+      ],
+      "rules": [
+        {
+          "allow": "read, write",
+          "condition": "request.auth != null && request.auth.uid == userId"
+        }
+      ]
+    },
+    {
+      "collectionName": "history",
+      "documentId": "{entryId}",
+      "description": "User's outfit check history",
+      "fields": [
+        {
+          "name": "userId",
+          "type": "string",
+          "description": "The ID of the user who owns this entry"
+        },
+        {
+          "name": "timestamp",
+          "type": "number",
+          "description": "Timestamp of the check"
+        },
+        {
+          "name": "vibe",
+          "type": "string",
+          "description": "The vibe checked"
+        },
+        {
+          "name": "imagePreview",
+          "type": "string",
+          "description": "Base64 image preview"
+        },
+        {
+          "name": "analysis",
+          "type": "map",
+          "description": "The analysis result",
+          "fields": [
+            {
+              "name": "overallScore",
+              "type": "number",
+              "description": "Overall score"
+            },
+            {
+              "name": "colorsScore",
+              "type": "number",
+              "description": "Colors score"
+            },
+            {
+              "name": "fitScore",
+              "type": "number",
+              "description": "Fit score"
+            },
+            {
+              "name": "shoesScore",
+              "type": "number",
+              "description": "Shoes score"
+            },
+            {
+              "name": "critiques",
+              "type": "list",
+              "description": "List of critiques"
+            },
+            {
+              "name": "positive",
+              "type": "string",
+              "description": "Positive feedback"
+            }
+          ]
+        }
+      ],
+      "rules": [
+        {
+          "allow": "read",
+          "condition": "request.auth != null && resource.data.userId == request.auth.uid"
+        },
+        {
+          "allow": "create",
+          "condition": "request.auth != null && request.resource.data.userId == request.auth.uid"
+        },
+        {
+          "allow": "update, delete",
+          "condition": "request.auth != null && resource.data.userId == request.auth.uid && request.resource.data.userId == request.auth.uid"
+        }
+      ]
+    }
+  ]
+}
