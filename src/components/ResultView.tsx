@@ -182,6 +182,10 @@ async function buildShareCard(analysis: OutfitAnalysis, vibe: Vibe, imagePreview
   ctx.fillStyle = '#9CA3AF';
   ctx.font = '22px "Plus Jakarta Sans", sans-serif';
   ctx.fillText('Get your fit judged →', 64, H - 56);
+  ctx.textAlign = 'right';
+  ctx.font = 'italic 20px "Playfair Display", serif';
+  ctx.fillText('Created by Teddy Nourish ♥', W - 64, H - 56);
+  ctx.textAlign = 'left';
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not create image'))), 'image/png');

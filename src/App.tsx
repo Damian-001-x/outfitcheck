@@ -428,6 +428,24 @@ export default function App() {
           )}
         </AnimatePresence>
       </main>
+
+      {/* Credit line */}
+      <footer className="w-full px-6 pb-8 pt-4">
+        <div className="flex items-center justify-center gap-3">
+          <span className="h-px w-8 bg-gray-300" aria-hidden="true" />
+          <p className="text-xs sm:text-sm text-gray-500 text-center tracking-wide">
+            <span className="font-display italic text-gray-600">Created by</span>{" "}
+            <span className="font-semibold text-gray-800">Teddy Nourish</span>{" "}
+            <span className="font-display italic text-gray-600">with love</span>{" "}
+            <span className="text-rose-400" aria-label="love">♥</span>{" "}
+            <span className="font-display italic text-gray-600">for those who have</span>{" "}
+            <span className="font-medium text-gray-700">Trust issues</span>{" "}
+            <span className="font-display italic text-gray-600">with their</span>{" "}
+            <span className="font-medium text-gray-700">Closets</span>
+          </p>
+          <span className="h-px w-8 bg-gray-300" aria-hidden="true" />
+        </div>
+      </footer>
     </div>
   );
 }

@@ -154,4 +154,4 @@ Set `GEMINI_API_KEY` in **Vercel → Project → Settings → Environment Variab
 
 [MIT](LICENSE) — use it, fork it, learn from it.
 
-<p align="center"><sub>Built by <a href="https://github.com/Damian-001-x">Damian</a> · Nairobi</sub></p>
+<p align="center"><sub><em>Created by <strong>Teddy Nourish</strong> with love <span style="color:#f43f5e">♥</span> for those who have Trust issues with their Closets</em></sub></p>
