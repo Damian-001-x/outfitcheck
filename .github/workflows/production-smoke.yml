@@ -1,0 +1,35 @@
+name: Production smoke test
+
+# Vercel already auto-deploys this repo on every push to main.
+# This verifies the deploy that lands actually carries the API,
+# which is the failure that silently broke analysis once already.
+# No secrets required.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for the API to answer
+        run: |
+          URL="https://outfitcheck-seven.vercel.app/api/health"
+          for i in $(seq 1 20); do
+            code=$(curl -s -o body.json -w "%{http_code}" "$URL" || true)
+            if [ "$code" = "200" ]; then
+              echo "API is live:"
+              cat body.json
+              configured=$(python3 -c "import json;print(json.load(open('body.json')).get('configured'))")
+              if [ "$configured" != "True" ]; then
+                echo "::warning::API is deployed but GEMINI_API_KEY is not set — uploads will get a 503"
+              fi
+              exit 0
+            fi
+            echo "Attempt $i: HTTP $code — waiting for deploy"
+            sleep 15
+          done
+          echo "::error::/api/health never returned 200. The serverless function is missing from the deployment."
+          exit 1

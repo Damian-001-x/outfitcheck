@@ -26,7 +26,7 @@ Most people know something is off about an outfit but can't name it. OutfitCheck
 | | |
 |---|---|
 | **1. Snap** | Take a photo or drop one in. Camera and drag-and-drop both work. |
-| **2. Pick the occasion** | 13 vibes from `Interview` to `Look expensive` to `Night Out`. |
+| **2. Pick the occasion** | 24 vibes across 5 categories, plus a free-text "something else" option. |
 | **3. Read the verdict** | Scores for overall / colours / fit / shoes, blunt critiques, one thing that works, and concrete fixes. |
 | **4. Keep the receipts** | Every analysis is saved to your account. Watch the scores move over time. |
 
@@ -57,8 +57,8 @@ flowchart LR
 
 ```
 API surface
-  GET  /api/health           uptime probe
-  POST /api/analyze-outfit   image + vibe -> analysis   (10 req/min per IP)
+  GET  /api/health           uptime probe (serverless)
+  POST /api/analyze-outfit   image + vibe -> analysis   (10 req/min per IP, Redis-backed when configured)
 ```
 
 ## Stack
@@ -102,17 +102,51 @@ npm run dev                   # http://localhost:3000
 4. `firebase deploy --only firestore:rules`
 5. Turn on **App Check** (reCAPTCHA v3)
 
+### Running on the free tier
+
+OutfitCheck runs on the Gemini API free tier — no billing account, no credit card.
+
+| | |
+|---|---|
+| Cost | $0 for `gemini-3.6-flash` and `gemini-3.8-flash` |
+| Limits | Per **project**, not per API key — extra keys add no quota |
+| Live numbers | [aistudio.google.com/rate-limit](https://aistudio.google.com/rate-limit) |
+| Typical free ceilings | ~5 RPM / ~20 requests per day on Flash · ~15 RPM / ~500 RPD on Flash-Lite |
+| Over the limit | Requests fail with `429`. There is no billing fallback, so it cannot charge you |
+
+**On photos and privacy.** Free-tier prompts and responses — including uploaded outfit photos — are used by Google to improve its products, and human reviewers may process them. That is a real consideration when the photos are of people's faces. Don't run a public instance on free quota without disclosing it, and for anyone in the EU, UK or Switzerland, Google's terms require a paid project to serve API clients at all. Moving a project to the paid tier (prepaid from $5) also stops prompts being used for training.
+
+Because the free ceiling is shared across all users, `MAX_REQUESTS` in the API is a fairness knob, not a capacity knob — the upstream per-project limit is what actually caps throughput.
+
+### Deploying to Vercel
+
+The API lives in `api/analyze-outfit.ts` as a Vercel serverless function — **not** in `server.ts`. `server.ts` is for local development only; Vercel never runs it.
+
+```bash
+vercel --prod
+```
+
+Set `GEMINI_API_KEY` in **Vercel → Project → Settings → Environment Variables** (Production + Preview), then redeploy. Vercel is linked to this repo and deploys `main` automatically.
+
+`GET /api/health` reports whether the key is configured (never its value), and `.github/workflows/production-smoke.yml` checks the live API after every push — it fails if `/api/health` isn't 200 and warns if the function is deployed without a key. That check exists because a deploy once went out without the API and every analysis silently 404'd.
+
 ### Environment
 
 | Variable | Required | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | yes | Server-side Gemini access. Never exposed to the client. |
+| `GEMINI_MODEL` | no | Defaults to `gemini-3.6-flash`. Set to `gemini-3.8-flash` to move to the current stable release without a code change. |
+| `UPSTASH_REDIS_REST_URL` / `_TOKEN` | no | Enables distributed rate limiting. Without them the limiter falls back to per-instance memory. |
 | `APP_URL` | no | Public deployment URL, for self-referential links |
+
+## Features
+
+- **Share card** — every verdict composes into a 1080×1350 PNG in the browser, shareable via the native share sheet (image on mobile, download on desktop)
+- **Copy verdict** — plain-text summary to clipboard in one tap
+- **Score count-up** — animated reveal, respects `prefers-reduced-motion`
 
 ## Roadmap
 
-- [ ] Score trend chart — the data is there, `recharts` is already in the bundle
-- [ ] Shareable result cards
 - [ ] Wardrobe memory: recognise repeat pieces across analyses
 - [ ] Rate a fit before you buy, not just after
 

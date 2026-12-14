@@ -35,7 +35,7 @@ export default async function handler(req: any, res: any) {
   }
 
   const body = req.body || {};
-  const { image, vibe, stylePreference, gender, bodyType, budget } = body;
+  const { image, vibe, stylePreference, gender, bodyType, budget, climate, palette, modesty, skinTone } = body;
   if (!image || typeof image !== "string") {
     return res.status(400).json({ error: "No image provided" });
   }
@@ -51,7 +51,11 @@ export default async function handler(req: any, res: any) {
     stylePreference && stylePreference !== "Anything goes" ? "Target aesthetic: " + stylePreference + "." : "",
     gender && gender !== "Not specified" ? "Fit category: " + gender + "." : "",
     bodyType && bodyType !== "Not specified" ? "Body type: " + bodyType + "." : "",
-    budget && budget !== "Not specified" ? "Budget: " + budget + "." : "",
+    budget && budget !== "Not specified" ? "Budget for recommendations: " + budget + "." : "",
+    climate && climate !== "Not specified" ? "Climate / weather they are dressing for: " + climate + "." : "",
+    palette && palette !== "No preference" ? "Preferred colour palette: " + palette + "." : "",
+    modesty && modesty !== "No preference" ? "Modesty requirement — respect this when suggesting changes: " + modesty + "." : "",
+    skinTone && skinTone !== "Not specified" ? "Skin tone (use when commenting on which colours suit them): " + skinTone + "." : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -93,11 +97,17 @@ export default async function handler(req: any, res: any) {
   } catch (error: any) {
     const message = error && error.message ? error.message : String(error);
     console.error("Gemini failed:", message);
+    if (/high demand|unavailable|overloaded|503/i.test(message)) {
+      return res.status(503).json({ error: "The judge is busy right now. Try again in a moment." });
+    }
     if (/quota|rate|429/i.test(message)) {
-      return res.status(429).json({ error: "Gemini quota reached. Try again shortly." });
+      return res.status(429).json({ error: "Daily AI limit reached. Try again shortly." });
     }
     if (/api key|permission|403|401/i.test(message)) {
-      return res.status(502).json({ error: "Gemini rejected the API key." });
+      return res.status(502).json({ error: "Gemini rejected the API key. Check GEMINI_API_KEY in Vercel." });
+    }
+    if (/not found|404|retire|deprecat/i.test(message)) {
+      return res.status(502).json({ error: "The configured model is unavailable. Check GEMINI_MODEL in Vercel." });
     }
     return res.status(502).json({ error: message.slice(0, 200) });
   }

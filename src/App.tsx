@@ -5,7 +5,7 @@ import { ResultView } from './components/ResultView';
 import { HistoryView } from './components/HistoryView';
 import { Auth } from './components/Auth';
 import { ProfileSettings } from './components/ProfileSettings';
-import { OutfitAnalysis, Vibe, HistoryEntry, UserProfile } from './types';
+import { OutfitAnalysis, Vibe, HistoryEntry, UserProfile, StylePrefs, DEFAULT_STYLE_PREFS } from './types';
 import { Loader2, History, Settings } from 'lucide-react';
 import { auth, db } from './lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
@@ -43,9 +43,18 @@ export default function App() {
   const [analysis, setAnalysis] = useState<OutfitAnalysis | null>(null);
   const [error, setError] = useState<string | null>(null);
   
+  const [isRetryable, setIsRetryable] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [prefs, setPrefs] = useState<StylePrefs>(() => {
+    try {
+      const raw = localStorage.getItem('oc_style_prefs');
+      return raw ? { ...DEFAULT_STYLE_PREFS, ...JSON.parse(raw) } : DEFAULT_STYLE_PREFS;
+    } catch {
+      return DEFAULT_STYLE_PREFS;
+    }
+  });
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -81,9 +90,13 @@ export default function App() {
     }
   };
 
-  const handleUpdateProfile = async (updates: Partial<UserProfile>) => {
+  const handleUpdateProfile = async (updates: Partial<UserProfile>, nextPrefs?: StylePrefs) => {
     if (!user) return;
     try {
+      if (nextPrefs) {
+        setPrefs(nextPrefs);
+        try { localStorage.setItem('oc_style_prefs', JSON.stringify(nextPrefs)); } catch { /* storage may be unavailable */ }
+      }
       const userRef = doc(db, 'users', user.uid);
       await updateDoc(userRef, updates);
       setProfile(prev => prev ? { ...prev, ...updates } : null);
@@ -173,6 +186,7 @@ export default function App() {
     setVibe(selectedVibe);
     setIsAnalyzing(true);
     setError(null);
+    setIsRetryable(false);
 
     try {
       const response = await fetch('/api/analyze-outfit', {
@@ -184,12 +198,24 @@ export default function App() {
           stylePreference: profile?.stylePreference,
           gender: profile?.gender,
           bodyType: profile?.bodyType,
-          budget: profile?.budget
+          budget: profile?.budget,
+          climate: prefs.climate,
+          palette: prefs.palette,
+          modesty: prefs.modesty,
+          skinTone: prefs.skinTone
         }),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to analyze outfit.');
+        // Surface what actually went wrong instead of a generic bounce.
+        let detail = `Request failed (${response.status})`;
+        try {
+          const body = await response.json();
+          if (body?.error) detail = body.error;
+        } catch {
+          // Non-JSON error body (e.g. a platform 404 page) — keep the status line.
+        }
+        throw new Error(detail);
       }
 
       const data = await response.json();
@@ -206,7 +232,8 @@ export default function App() {
     } catch (err: any) {
       console.error(err);
       setError(err.message || 'Something went wrong. Try again.');
-      setVibe(null);
+      // Keep the photo and vibe so the user can retry without re-uploading.
+      setIsRetryable(true);
     } finally {
       setIsAnalyzing(false);
     }
@@ -266,6 +293,7 @@ export default function App() {
             <ProfileSettings 
               user={user} 
               profile={profile} 
+              prefs={prefs}
               onSave={handleUpdateProfile} 
               onClose={() => setShowSettings(false)} 
             />
@@ -344,13 +372,14 @@ export default function App() {
                       <div className="absolute inset-0 border-4 border-gray-900 rounded-full border-t-transparent animate-spin" />
                     </div>
                     <div className="text-center">
-                      <h3 className="text-2xl font-display font-medium text-gray-900 mb-2">Judging your fit...</h3>
+                      <h3 className="text-2xl font-display font-medium text-gray-900 mb-2">Judging your fit…</h3>
                       <p className="text-gray-500">Preparing brutal honesty for a {vibe} vibe.</p>
+                      <p className="text-sm text-gray-400 mt-3">This usually takes 10–45 seconds.</p>
                     </div>
                   </motion.div>
                 )}
 
-                {error && (
+                {error && !isAnalyzing && (
                   <motion.div 
                     key="error"
                     initial={{ opacity: 0, y: 20 }}
@@ -359,12 +388,22 @@ export default function App() {
                     className="w-full max-w-md p-6 bg-red-50 border border-red-100 rounded-2xl text-center"
                   >
                     <p className="text-red-800 font-medium mb-4">{error}</p>
-                    <button
-                      onClick={() => setError(null)}
-                      className="px-6 py-2 bg-white text-gray-900 border border-gray-200 rounded-full text-sm font-medium hover:bg-gray-50 transition-colors"
-                    >
-                      Try Again
-                    </button>
+                    <div className="flex items-center justify-center gap-3">
+                      {isRetryable && vibe && (
+                        <button
+                          onClick={() => handleVibeSelect(vibe)}
+                          className="px-6 py-2 bg-gray-900 text-white rounded-full text-sm font-medium hover:bg-gray-800 transition-colors"
+                        >
+                          Retry same outfit
+                        </button>
+                      )}
+                      <button
+                        onClick={() => { setError(null); handleReset(); }}
+                        className="px-6 py-2 bg-white text-gray-900 border border-gray-200 rounded-full text-sm font-medium hover:bg-gray-50 transition-colors"
+                      >
+                        Start over
+                      </button>
+                    </div>
                   </motion.div>
                 )}
 

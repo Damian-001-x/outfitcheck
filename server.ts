@@ -20,7 +20,7 @@ async function startServer() {
 
   app.post("/api/analyze-outfit", async (req, res) => {
     try {
-      const { image, vibe, stylePreference, gender, bodyType, budget } = req.body; // image is base64
+      const { image, vibe, stylePreference, gender, bodyType, budget, climate, palette, modesty, skinTone } = req.body; // image is base64
       if (!image) {
         return res.status(400).json({ error: "No image provided" });
       }
@@ -45,6 +45,18 @@ async function startServer() {
       }
       if (budget && budget !== "Not specified") {
         context += `\nKeep in mind the user's budget for recommendations is: ${budget}.`;
+      }
+      if (climate && climate !== "Not specified") {
+        context += `\nKeep in mind the climate they are dressing for is: ${climate}.`;
+      }
+      if (palette && palette !== "No preference") {
+        context += `\nKeep in mind their preferred colour palette is: ${palette}.`;
+      }
+      if (modesty && modesty !== "No preference") {
+        context += `\nRespect this modesty requirement when suggesting changes: ${modesty}.`;
+      }
+      if (skinTone && skinTone !== "Not specified") {
+        context += `\nTheir skin tone is ${skinTone} — use it when commenting on which colours suit them.`;
       }
 
       const prompt = `Analyze this outfit for a "${vibe}" vibe. Be brutally honest, like a tough fashion critic.${context}

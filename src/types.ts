@@ -1,17 +1,37 @@
-export type Vibe = 
-  | "Date"
-  | "University"
-  | "Interview"
-  | "Vacation"
-  | "Party"
+export type Vibe =
   | "Casual"
-  | "Look expensive"
-  | "Workout"
-  | "Festival"
-  | "Wedding"
   | "Errands"
+  | "University"
+  | "Work/Office"
+  | "Date"
   | "Night Out"
-  | "Creative";
+  | "Party"
+  | "Dinner"
+  | "Concert"
+  | "Festival"
+  | "Interview"
+  | "Wedding"
+  | "Graduation"
+  | "Church"
+  | "Vacation"
+  | "Beach"
+  | "Brunch"
+  | "Family"
+  | "Outdoor"
+  | "Look expensive"
+  | "Creative"
+  | "Photoshoot"
+  | "Birthday"
+  | "Workout"
+  // Anything the user types in "Something else" — capped at 40 chars client-side.
+  | (string & {});
+
+export type VibeCategory =
+  | "Everyday"
+  | "Going out"
+  | "Formal"
+  | "Out & about"
+  | "Statement";
 
 export interface OutfitAnalysis {
   overallScore: number;
@@ -30,6 +50,21 @@ export interface HistoryEntry {
   imagePreview: string;
   analysis: OutfitAnalysis;
 }
+
+/** Extra style context. Stored locally, sent with each analysis. */
+export interface StylePrefs {
+  climate: string;
+  palette: string;
+  modesty: string;
+  skinTone: string;
+}
+
+export const DEFAULT_STYLE_PREFS: StylePrefs = {
+  climate: "Not specified",
+  palette: "No preference",
+  modesty: "No preference",
+  skinTone: "Not specified",
+};
 
 export interface UserProfile {
   email: string;

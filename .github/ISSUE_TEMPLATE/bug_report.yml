@@ -1,0 +1,35 @@
+name: Bug report
+description: Something broke or looks wrong
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, what actually happened?
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Where?
+      placeholder: https://outfitcheck-seven.vercel.app/...
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Photo upload / camera
+        - Vibe selection
+        - Analysis result
+        - History
+        - Auth
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors (optional)
+      render: shell
