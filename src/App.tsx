@@ -36,6 +36,7 @@ function handleFirestoreError(error: unknown, operationType: OperationType, path
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [image, setImage] = useState<string | null>(null);
   const [vibe, setVibe] = useState<Vibe | null>(null);
@@ -66,6 +67,7 @@ export default function App() {
         setHistory([]);
         setProfile(null);
       }
+      setAuthLoading(false);
     });
     return () => unsubscribe();
   }, []);
@@ -253,6 +255,27 @@ export default function App() {
     setAnalysis(entry.analysis);
     setShowHistory(false);
   };
+
+  if (authLoading) {
+    return (
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#FAF9F6] px-6 text-[#1A1A1A]" aria-live="polite" aria-busy="true">
+        <div className="pointer-events-none absolute -left-24 -top-28 h-80 w-80 rounded-full bg-rose-100/60 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-amber-100/60 blur-3xl" />
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }} className="relative w-full max-w-md rounded-[2rem] border border-white/80 bg-white/75 px-8 py-10 text-center shadow-[0_24px_80px_rgba(50,35,25,0.08)] backdrop-blur-xl sm:px-12">
+          <motion.div animate={{ y: [0, -4, 0], rotate: [0, -3, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-900 text-3xl font-bold text-white shadow-lg shadow-gray-900/15" style={{ fontFamily: 'var(--font-display)' }}>O</motion.div>
+          <p className="mt-6 text-[10px] font-semibold uppercase tracking-[0.28em] text-rose-700">Your style, in focus</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-gray-900">Getting your closet ready</h1>
+          <p className="mt-3 text-sm leading-6 text-gray-500">A little honesty. A lot more confidence.</p>
+          <div className="mt-8 flex items-center justify-center gap-3 text-xs font-medium text-gray-500">
+            <Loader2 className="h-4 w-4 animate-spin text-rose-700" />
+            <span>Loading your OutfitCheck experience…</span>
+          </div>
+          <div className="mx-auto mt-7 h-px w-16 bg-gradient-to-r from-transparent via-rose-300 to-transparent" />
+          <p className="mt-4 font-serif text-xs italic text-gray-400">Created by Teddy Nourish with love ♥</p>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9F6] selection:bg-gray-200">
