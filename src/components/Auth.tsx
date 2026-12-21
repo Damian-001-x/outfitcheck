@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { auth } from '../lib/firebase';
-import { signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
+import { signInWithRedirect, GoogleAuthProvider, signOut } from 'firebase/auth';
 import { LogIn, LogOut, User, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -37,7 +37,7 @@ export function Auth({ user }: AuthProps) {
     setBusy(true);
     try {
       const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
+      await signInWithRedirect(auth, provider);
     } catch (e: any) {
       const code = String(e?.code || e?.message || '');
       console.error('Login failed:', code);
